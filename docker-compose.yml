@@ -8,7 +8,7 @@ services:
     cap_add:
       - NET_ADMIN
     # Optional: If your system restricts certain sysctl modifications, uncomment privileged mode
-    # privileged: true
+    privileged: true
     environment:
       # Default Web UI port used on first run. After the app starts you can also
       # change the port in the Settings UI (it persists in ./data and overrides
@@ -21,4 +21,5 @@ services:
     #   - /dev/dri:/dev/dri
     volumes:
       - ./data:/app/data
-    restart: unless-stopped
+      - /opt/tonys-onvif-server/app/linux_network.py:/app/linux_network.py
+    restart: always

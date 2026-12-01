@@ -101,6 +101,7 @@ class LinuxNetworkManager:
 
             subprocess.run(['sudo', 'sysctl', '-w', f'net.ipv4.conf.{name}.arp_ignore=1'], stdout=_stdout, stderr=_stderr, check=False)
             subprocess.run(['sudo', 'sysctl', '-w', f'net.ipv4.conf.{name}.arp_announce=2'], stdout=_stdout, stderr=_stderr, check=False)
+            subprocess.run(['sudo', 'sysctl', '-w', f'net.ipv4.conf.{name}.rp_filter=2'], stdout=_stdout, stderr=_stderr, check=False)
             subprocess.run(['sudo', 'sysctl', '-w', f'net.ipv4.conf.{parent_if}.arp_ignore=1'], stdout=_stdout, stderr=_stderr, check=False)
             subprocess.run(['sudo', 'sysctl', '-w', f'net.ipv4.conf.{parent_if}.arp_announce=2'], stdout=_stdout, stderr=_stderr, check=False)
             subprocess.run(['sudo', 'sysctl', '-w', 'net.ipv4.conf.all.arp_ignore=1'], stdout=_stdout, stderr=_stderr, check=False)
@@ -135,8 +136,8 @@ class LinuxNetworkManager:
                     # Run with custom config
                     subprocess.run(['sudo', 'dhclient', '-1', '-nw', '-cf', conf_path, name], check=False)
                     
-                    # Wait up to 5 seconds for IP (most fast networks respond in 1-2s)
-                    for _ in range(5):
+                    # Wait up to 10 seconds for IP (most fast networks respond in 1-2s)
+                    for _ in range(10):
                         result = subprocess.run(['ip', '-4', 'addr', 'show', name], capture_output=True, text=True)
                         match = re.search(r'inet (\d+\.\d+\.\d+\.\d+)', result.stdout)
                         if match:
@@ -161,18 +162,18 @@ class LinuxNetworkManager:
                 except:
                     pass
 
-                # Ultimate Fallback: Try plain dhclient (exactly like user's manual command)
+                # Ultimate Fallback: Fail. This *does* break host routes. Try plain dhclient (exactly like user's manual command)
                 # Keep this as a last resort as it might touch host routes
                 result = subprocess.run(['ip', '-4', 'addr', 'show', name], capture_output=True, text=True)
                 if not re.search(r'inet \d+', result.stdout):
                     try:
-                        print(f"  Standard DHCP attempts failed. Trying plain 'dhclient' (User Success Mode)...")
-                        subprocess.run(['sudo', 'dhclient', '-nw', name], check=False)
+                        print(f"  Standard DHCP attempts failed. NOT Trying plain 'dhclient' (User Success Mode)...")
+                        #subprocess.run(['sudo', 'dhclient', '-nw', name], check=False)
                         # Wait a bit
-                        for _ in range(3):
-                            result = subprocess.run(['ip', '-4', 'addr', 'show', name], capture_output=True, text=True)
-                            if re.search(r'inet \d+', result.stdout): break
-                            time.sleep(1)
+                        #for _ in range(3):
+                        #    result = subprocess.run(['ip', '-4', 'addr', 'show', name], capture_output=True, text=True)
+                        #    if re.search(r'inet \d+', result.stdout): break
+                        #    time.sleep(1)
                     except:
                         pass
                 
